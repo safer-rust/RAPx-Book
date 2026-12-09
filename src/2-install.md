@@ -113,6 +113,8 @@ cargo rapx check -- -p my_package --release
 
 ### `analyze` command
 
+The following help excerpt lists the analysis commands covered in this book.
+
 ```text
 perform various analyses on the crate, e.g., alias analysis, callgraph generation
 
@@ -122,7 +124,6 @@ Commands:
   alias          perform alias analysis (meet-over-paths by default)
   adg            generate API dependency graphs
   safetyflow     perform safety flow analysis (unsafety propagation graph)
-  safetyflowstd  perform safety flow analysis on the Rust standard library
   callgraph      generate callgraphs
   dataflow       generate dataflow graphs
   heapowner      analyze if the type holds a piece of memory on heap
@@ -141,7 +142,6 @@ Notable subcommand options:
 - `dataflow -d` / `--debug` — print debug information during dataflow analysis
 - `dataflow --draw` — render dataflow graphs as PNG images (requires Graphviz)
 - `safetyflow --draw` — render safety flow graphs as PNG images (requires Graphviz)
-- `safetyflowstd --draw` — render safety flow graphs on stdlib as PNG images
 - `paths --postfix-repeat <N>` — allow repeated SCC postfix segments (default 0)
 - `adg --include-private` — include private APIs in the API graph
 - `adg --include-unsafe` — include unsafe APIs in the API graph
