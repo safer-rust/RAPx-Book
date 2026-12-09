@@ -11,8 +11,6 @@ RAPx provides reusable static analyses for understanding Rust programs and build
 | [Dataflow analysis](./4.5-dataflow.md) | `dataflow` | Track data dependencies and summarize flows from arguments to return values. |
 | [Heap ownership analysis](./4.6-heapownership.md) | `heapowner` | Classify types according to their ownership of heap memory. |
 | [Safety-flow analysis](./4.7-safetyflow.md) | `safetyflow` | Analyze unsafety propagation in a crate. |
-| Crate inspection | `scan` | Report basic crate information, including API counts. |
-| MIR inspection | `mir`, `dot-mir` | Display MIR as text or DOT graphs. |
 
 For example:
 
