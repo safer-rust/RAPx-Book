@@ -1,6 +1,6 @@
-# Chapter 6. Symbolic VM
+# Chapter 5. Symbolic VM
 
-RAPx uses a shared symbolic VM to execute Rust MIR along selected paths. The VM is implemented in [`rapx/src/vm.rs`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/vm.rs) and [`rapx/src/vm/`](https://github.com/safer-rust/RAPx/tree/main/rapx/src/vm). [SafeDrop](./7.1-dangling.md), [rCanary](./7.2-memleak.md), and [verification](./8-verification.md) use its execution and memory model for different checks.
+RAPx uses a shared symbolic VM to execute Rust MIR along selected paths. The VM is implemented in [`rapx/src/vm.rs`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/vm.rs) and [`rapx/src/vm/`](https://github.com/safer-rust/RAPx/tree/main/rapx/src/vm). [SafeDrop](./7.1-dangling.md), [rCanary](./7.2-memleak.md), and [verification](./9-verification.md) use its execution and memory model for different checks.
 
 ## Execution Model
 
@@ -49,7 +49,7 @@ The [MIR dispatch table](https://github.com/safer-rust/RAPx/blob/main/rapx/src/v
 | `Drop` | Applies the modeled destruction and lifetime effects, including optional memory events. |
 | `Call` / `TailCall` | Selects a call model: a registered effect or postcondition, constructor result, available callee MIR for inlining, or a diagnostic for an unsupported or missing implementation. `TailCall` writes to the current frame's return local. |
 
-Other supported rvalues include unary operations, repeats, and thread-local references. Bookkeeping statements and control-only terminators such as `Goto` and `Return` need no additional value rule: the supplied item sequence already fixes their order. The dispatch table records an unsupported operation when no rule applies, and some recognized variants can still report that their particular operand or layout is unsupported. [§8.5](./8.5-verification-approach.md) describes how the verifier checks properties against the resulting states.
+Other supported rvalues include unary operations, repeats, and thread-local references. Bookkeeping statements and control-only terminators such as `Goto` and `Return` need no additional value rule: the supplied item sequence already fixes their order. The dispatch table records an unsupported operation when no rule applies, and some recognized variants can still report that their particular operand or layout is unsupported. [§9.5](./9.5-verification-approach.md) describes how the verifier checks properties against the resulting states.
 
 ## Values and Memory
 
@@ -83,7 +83,7 @@ VmValue { z3_term, ty, provenance, facts, source }
 - `z3_term` — a Z3 term. For pointer/reference types (`&T`, `*const T`, `Box<T>`, …) it is the address; for scalar types it is the value; for aggregate types it is the base address of the stack slot backing the aggregate.
 - `ty` — the Rust type, for layout queries.
 - `provenance` — `Option<Provenance>` (see below); `None` for a scalar.
-- `facts` — the derived value facts (`ValueFacts`) that serve as the "fast-path flags" of [§8.5.1](./8.5-verification-approach.md#851-deduction-rules):
+- `facts` — the derived value facts (`ValueFacts`) that serve as the "fast-path flags" of [§9.5.1](./9.5-verification-approach.md#951-deduction-rules):
   - `non_null: bool`, `init: bool`, `in_bounds: bool`.
   - `align_n: Option<Int>` — the pointer's *alignment lower bound*. Here `Int` is `z3::ast::Int`, a **Z3 term**, not a Rust integer: `Some(n)` asserts `z3_term % n == 0`, i.e. the pointer is at least `n`-aligned (alignments are powers of two, so "at least `n`" ⇔ "a multiple of `n`"). For a *concrete* type `n` is a constant term (`Some(8)`); for a *generic* type `n` is the *symbolic* constant `align_T` — a fresh Z3 constant shared per type — so a generic `T` is carried as a symbol, not a number. `None` records **no** alignment fact (e.g. a raw pointer `*mut T`), independent of whether `T` is generic.
 - `source` — a `ValueSource` carrying any extra semantics beyond z3_term/type/provenance:
@@ -262,6 +262,6 @@ i + 1 ≤ len
 |--------|----------|------------------|
 | [SafeDrop](./7.1-dangling.md) | Paths through eligible local functions | Allocation identity, lifetime, and use/drop events |
 | [rCanary](./7.2-memleak.md) | Paths from ownership-release candidates to return | Allocation provenance and lifetime; the checker handles escape |
-| [Verifier](./8.4-pipeline.md) | Paths and relevant MIR items at unsafe checkpoints | Symbolic values, memory facts, and constraints for property checks |
+| [Verifier](./9.4-pipeline.md) | Paths and relevant MIR items at unsafe checkpoints | Symbolic values, memory facts, and constraints for property checks |
 
 The results are bounded by the paths explored and the MIR operations modeled. A truncated path set or unsupported operation cannot justify a claim about all executions. The verifier represents incomplete proofs as `Unknown`; each bug checker applies its own reporting conditions to supported paths.

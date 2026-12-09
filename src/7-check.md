@@ -1,6 +1,6 @@
 # Chapter 7. Check
 
-RAPx provides detectors for memory safety bugs and performance issues. [SafeDrop](./7.1-dangling.md) and [rCanary](./7.2-memleak.md) use the shared [symbolic VM](./6-vm.md) to follow allocations along paths. [Optimization](./7.3-opt.md) uses dataflow analysis to identify inefficient code. Unsafe code contract verification is covered in [Chapter 8](./8-verification.md).
+RAPx provides detectors for memory safety bugs and performance issues. [SafeDrop](./7.1-dangling.md) and [rCanary](./7.2-memleak.md) use the shared [symbolic VM](./5-vm.md) to follow allocations along paths. [Optimization](./7.3-opt.md) uses dataflow analysis to identify inefficient code. Unsafe code contract verification is covered in [Chapter 9](./9-verification.md).
 
 | Section | Purpose | Command |
 |---------|---------|---------|

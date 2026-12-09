@@ -204,7 +204,7 @@ Options:
 
 ### `verify` command
 
-The `verify` command checks safety obligations using path-sensitive symbolic execution and Z3. The default `scan` mode collects unsafe targets without requiring `#[rapx::verify]`; `--mode targeted` selects annotated functions. See [Chapter 8](./8-verification.md) for contracts and verification details.
+The `verify` command checks safety obligations using path-sensitive symbolic execution and Z3. The default `scan` mode collects unsafe targets without requiring `#[rapx::verify]`; `--mode targeted` selects annotated functions. See [Chapter 9](./9-verification.md) for contracts and verification details.
 
 ```text
 Verify safety obligations using contracts
