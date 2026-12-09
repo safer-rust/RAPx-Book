@@ -1,4 +1,4 @@
-# Chapter 5. Analysis
+# Chapter 4. Static Analysis
 
 This chapter introduces the analysis modules of RAPx, which implement commonly used program analysis features including path analysis, alias analysis, dataflow analysis, control-flow analysis, safety-flow analysis, and more. Please refer to the corresponding sub-chapters for more information.
 
