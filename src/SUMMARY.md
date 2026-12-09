@@ -3,7 +3,6 @@
 - [Introduction](./1-intro.md)
 - [Installation Guide](./2-install.md)
 - [Framework](./3-framework.md)
-- [Preliminary: Compiler Internals](./4-preliminary.md)
 - [Analysis](./5-analysis.md)
   - [Path Analysis](./5.1-path.md)
   - [Alias Analysis](./5.2-alias.md)
