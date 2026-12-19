@@ -10,6 +10,8 @@ RAPx 0.8.1 requires a nightly Rust toolchain and the Z3 development library.
 We recommend [Z3 5.5.0](https://github.com/Z3Prover/z3/releases/tag/z3-5.5.0).
 The minimum supported version is 4.13.3.
 
+Different Z3 versions may solve constraints differently and affect RAPx's analysis results.
+
 Install the Rust components with:
 
 ```shell
