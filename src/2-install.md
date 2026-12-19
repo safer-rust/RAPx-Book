@@ -6,8 +6,11 @@ RAPx supports Linux (x86_64) and macOS (x86_64 and Apple Silicon).
 
 ## Preparation
 
-RAPx 0.8.1 requires a nightly Rust toolchain and the Z3 development library
-(version 4.13.3 or newer). Install the Rust components with:
+RAPx 0.8.1 requires a nightly Rust toolchain and the Z3 development library.
+We recommend [Z3 5.5.0](https://github.com/Z3Prover/z3/releases/tag/z3-5.5.0).
+The minimum supported version is 4.13.3.
+
+Install the Rust components with:
 
 ```shell
 rustup toolchain install nightly --profile minimal --component rustc-dev,rust-src,llvm-tools-preview
@@ -28,13 +31,13 @@ On macOS with Homebrew, install Z3 and make its package metadata visible to the 
 ```shell
 brew install z3 pkgconf
 export PKG_CONFIG_PATH="$(brew --prefix z3)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-pkg-config --modversion z3
 ```
 
-If your Linux distribution ships an older Z3, use a newer installation and put
-its `lib/pkgconfig` directory on `PKG_CONFIG_PATH`. If the executable cannot
-load `libz3` at runtime, also add that installation's library directory to the
-loader search path, such as `LD_LIBRARY_PATH` on Linux.
+Use `pkg-config --modversion z3` to verify which version the build detects.
+If your package manager provides an older release and you install Z3 5.5.0
+separately, add its `lib/pkgconfig` directory to `PKG_CONFIG_PATH`. If RAPx
+cannot load `libz3` at runtime, add that installation's library directory to
+the loader search path, such as `LD_LIBRARY_PATH` on Linux.
 
 The RAPx checkout selects the rolling `nightly` channel in
 `rust-toolchain.toml`. Update it with `rustup update nightly`. RAPx also tests
