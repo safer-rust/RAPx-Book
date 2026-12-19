@@ -16,7 +16,7 @@
 - [Check](./7-check.md)
   - [Dangling Pointer Detection](./7.1-dangling.md)
   - [Memory Leakage Detection](./7.2-memleak.md)
-  - [Optimization](./7.3-opt.md)
+  - [Performance Analysis](./7.3-opt.md)
 - [Audit](./8-audit.md)
 - [Verification](./9-verification.md)
   - [Design Principles and Verification Modes](./9.1-overview.md)

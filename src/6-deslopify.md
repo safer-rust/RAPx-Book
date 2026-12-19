@@ -1,6 +1,6 @@
 # Chapter 6. Deslopify
 
-Deslopify identifies redundant code and unreachable blocks in Rust programs. Developers and coding agents can use its findings to review generated code and simplify existing implementations. It reports source locations and reasons; it does not rewrite source files automatically.
+Deslopify identifies redundant code, unreachable blocks, and unsafe operations with safe equivalents in Rust programs. Developers and coding agents can use its findings to review generated code and simplify existing implementations. It reports source locations and reasons; it does not rewrite source files automatically.
 
 The implementation is in `rapx/src/deslopify.rs`. It combines compiler queries, access analysis, reference tracking, and the [symbolic VM](./5-vm.md).
 
@@ -10,7 +10,7 @@ The implementation is in `rapx/src/deslopify.rs`. It combines compiler queries, 
 cargo rapx deslopify
 ```
 
-The default run checks fields, functions, parameters, and unreachable blocks. Explicit selection flags run only the selected checks and can be combined:
+The default run checks fields, functions, parameters, unreachable blocks, and unsafe operations. Combine selection flags to run the checks you need.
 
 | Flag | Check |
 |------|-------|
@@ -18,6 +18,7 @@ The default run checks fields, functions, parameters, and unreachable blocks. Ex
 | `--fn` | Unused crate-local functions and methods. |
 | `-p`, `--param` | Parameters that are unused or written but never read. |
 | `-b`, `--bogus` | Unreachable code blocks. |
+| `--unsafe` | Unsafe operations with equivalent safe APIs and no extra runtime checks. |
 | `--struct` | Unused private structs and single-field wrapper candidates; excluded from the default run. |
 
 For example, select field and parameter checks, or inspect struct candidates separately:
@@ -63,8 +64,21 @@ fn classify(value: u32) -> u32 {
 
 This illustrates the contradictory-branch pattern covered by the Deslopify tests. The test suite is in `rapx/tests/suites/deslopify.rs` and its fixtures under `rapx/tests/deslopify/`.
 
+### Unsafe Operations with Safe Equivalents
+
+Run `cargo rapx deslopify --unsafe` to focus on unsafe operations. The check
+matches resolved APIs and uses type and expression information to identify
+supported replacements. For example, it can suggest `f32::to_bits` for
+converting an `f32` to its `u32` bit representation with
+`mem::transmute`, or `slice::from_ref` when
+`slice::from_raw_parts` builds a one-element slice from a shared reference.
+
+Reports show the suggested expression at the original call site. If applying
+a replacement leaves an empty unsafe boundary, remove the enclosing `unsafe`
+block when it has no other unsafe operations.
+
 ## Reading the Results
 
-Reports include annotated source snippets where available, with reasons such as `is not used`, `is written but never read`, or `unreachable branch in this build`. A final summary counts redundant fields, unused functions, parameters, unreachable blocks, unused structs, and single-field struct candidates.
+Reports include annotated source snippets where available, with reasons such as `is not used`, `is written but never read`, or `unreachable branch in this build`. A final summary counts redundant fields, unused functions, parameters, unreachable blocks, unused structs, single-field struct candidates, and unsafe-to-safe suggestions.
 
 Findings describe the selected build configuration. Before applying a cleanup, developers and agents should consider other feature configurations, public API commitments, layout requirements, and intentional wrapper types. After editing, rerun the relevant checks and the project's tests.

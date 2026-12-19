@@ -14,6 +14,15 @@ Safety-documentation auditing is the default. `--safety-doc` (or `-s`) selects i
 cargo rapx audit --module my_mod
 ```
 
+Pass `--workspace` after `--` to audit all packages in the current Cargo
+workspace. To discover and audit nested workspaces from a project root, use
+`RAPX_RECURSIVE=deep`.
+
+```shell
+cargo rapx audit -- --workspace
+RAPX_RECURSIVE=deep cargo rapx audit
+```
+
 ## Collected APIs
 
 The collector visits HIR items in the local crate and records each selected API's definition path, module, effective visibility, source location, and documentation status.

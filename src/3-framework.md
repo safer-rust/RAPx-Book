@@ -22,6 +22,8 @@ The command passes through the following stages:
 4. `rapx` reads `RAPXFLAGS`, constructs a `RapCallback`, and starts the compiler with the compiler arguments supplied by Cargo.
 5. The compiler invokes RAPx's callbacks, which dispatch the requested analysis or application.
 
+Running `cargo rapx` in a terminal opens the launcher. Once you select an analysis and a target, it uses the same wrapper and compiler callbacks. See the [dashboard usage](./2-install.md#interactive-dashboard) for how to start a run.
+
 Cargo supplies the dependency paths, crate configuration, and other compilation arguments. The `rapx` process embeds the compiler driver; it does not run an analysis and then launch a separate rustc process for the same target.
 
 The implementation is in `rapx/src/bin/cargo-rapx/` and `rapx/src/bin/rapx.rs`.
@@ -54,7 +56,7 @@ fn after_analysis<'tcx>(
 }
 ```
 
-`start_analyzer` dispatches according to the parsed command. This is where individual analyses and the Deslopify, Audit, Check, and Verify applications are connected to the compiler.
+`start_analyzer` dispatches according to the parsed command. This is where individual analyses and the Deslopify, Audit, Check, Perf, and Verify applications are connected to the compiler.
 
 The driver in `rapx/src/bin/rapx.rs` initializes compiler diagnostics and logging, then starts compilation through:
 

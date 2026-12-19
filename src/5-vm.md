@@ -114,12 +114,13 @@ Every allocation `a` the VM tracks is one `MemoryUnit` (`vm::state::MemoryUnit`,
   - `cstr_trusted: bool` — a null-terminated byte buffer (valid C string).
   - `utf8_trusted: bool` — a valid UTF-8 buffer (`ValidString`).
   - `split_transmute_to: Option<Ty>` — the destination element type this allocation is licensed to be re-interpreted into by a `SplitTransmute([T], [U])` contract (the slice's data buffer, reached through the slice value's provenance); `None` = no license.
+- For aggregate reads that require field-level evidence, the VM checks the requested range against initialized bytes and the ranges of initialized fields. A whole-allocation initialization fact alone cannot establish that a reinterpretation reads initialized padding.
 - **Relationships** (optional):
   - `parent: Option<AllocId>` — the source allocation of a sub-view (`s[i..j]`/`get`/`split_at`/`align_to`/`as_chunks`/`from_raw_parts`); `root_alloc` follows this edge to group aliasing views.
 
 The data allocation of a two-part value (`Vec`/`String`/`CString`) is **not** stored as an edge: it is re-derived on demand from the header's *owning pointer field* — the field whose provenance names the heap buffer, located generically by `container_ptr_field` (`Box.0.pointer` → `[0, 0]`, `Vec.buf.ptr.pointer` → `[0, 0, 0]`). `data_alloc_of` reads that field's provenance; for a slice view whose header `AllocId` no longer carries a type key it falls back to `header_data_alloc` (scan the header's materialized fields for the single owning-pointer provenance). A `&[T]` reference needs neither — its provenance already names the data.
 
-The entry differs by how the allocation was created. With `--expand-ctor=default`, a constructor directly returning a struct with a source or JSON invariant can be summarized; the VM materializes its result and asserts the declared invariant. `--expand-ctor=true` executes available constructor MIR instead.
+Allocation entries reflect how each value was created. The verifier normally executes available constructor MIR. For registered result models such as `Box::new` and `NonNull::dangling`, it materializes the result from that model.
 
 | creation | kind | element_ty | parent |
 |---|---|---|---|
@@ -262,6 +263,7 @@ i + 1 ≤ len
 |--------|----------|------------------|
 | [SafeDrop](./7.1-dangling.md) | Paths through eligible local functions | Allocation identity, lifetime, and use/drop events |
 | [rCanary](./7.2-memleak.md) | Paths from ownership-release candidates to return | Allocation provenance and lifetime; the checker handles escape |
+| [Perf](./7.3-opt.md) | MIR prefixes leading to candidate operations | Symbolic bounds, UTF-8 facts, and index values |
 | [Verifier](./9.4-pipeline.md) | Paths and relevant MIR items at unsafe checkpoints | Symbolic values, memory facts, and constraints for property checks |
 
 The results are bounded by the paths explored and the MIR operations modeled. A truncated path set or unsupported operation cannot justify a claim about all executions. The verifier represents incomplete proofs as `Unknown`; each bug checker applies its own reporting conditions to supported paths.
