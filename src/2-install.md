@@ -26,6 +26,20 @@ On Ubuntu 26.04, install Z3 and `pkg-config`:
 sudo apt install libz3-dev pkg-config
 ```
 
+To use the same pinned Z3 release as the RAPx test jobs on Ubuntu 26.04
+(x86_64), download and verify the release archive:
+
+```shell
+sudo apt install curl pkg-config unzip
+z3_version=5.5.0
+z3_dist="z3-$z3_version-x64-glibc-2.43"
+curl -fsSLO "https://github.com/Z3Prover/z3/releases/download/z3-$z3_version/$z3_dist.zip"
+printf '%s  %s.zip\n' fad139a681b8cbf5bb3a26e910238235b4a7a6e4dff592e76dc15321f128740e "$z3_dist" | sha256sum --check &&
+  unzip -q "$z3_dist.zip" &&
+  export PKG_CONFIG_PATH="$PWD/$z3_dist/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" &&
+  export LD_LIBRARY_PATH="$PWD/$z3_dist/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+```
+
 On macOS with Homebrew, install Z3 and make its package metadata visible to the build:
 
 ```shell
