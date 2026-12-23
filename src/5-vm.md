@@ -113,7 +113,7 @@ Every allocation `a` the VM tracks is one `MemoryUnit` (`vm::state::MemoryUnit`,
   - `initialized: bool` — contents hold a readable value (`Box::new`/`Vec`/reference referent/callee return/write/`ValidCStr`/const data); `false` for `new_uninit`/`uninit`.
   - `cstr_trusted: bool` — a null-terminated byte buffer (valid C string).
   - `utf8_trusted: bool` — a valid UTF-8 buffer (`ValidString`).
-  - `slice_chunk_transmute_to: Option<Ty>` — the destination element type this allocation is licensed to be re-interpreted into by a `SliceChunkTransmute([T], [U])` contract (the slice's data buffer, reached through the slice value's provenance); `None` = no license.
+  - `subslice_transmute_to: Option<Ty>` — the destination element type this allocation is licensed to be re-interpreted into by a `SubsliceTransmute([T], [U])` contract (the slice's data buffer, reached through the slice value's provenance); `None` = no license.
 - For aggregate reads that require field-level evidence, the VM checks the requested range against initialized bytes and the ranges of initialized fields. A whole-allocation initialization fact alone cannot establish that a reinterpretation reads initialized padding.
 - **Relationships** (optional):
   - `parent: Option<AllocId>` — the source allocation of a sub-view (`s[i..j]`/`get`/`split_at`/`align_to`/`as_chunks`/`from_raw_parts`); `root_alloc` follows this edge to group aliasing views.
