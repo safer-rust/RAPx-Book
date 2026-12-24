@@ -197,7 +197,6 @@ auditing safety documentation.
 | Option | Effect |
 |--------|--------|
 | `--prepare-targets` | List collected targets and resolved contracts, then exit. |
-| `--debug-contracts` | Print detailed contract resolutions, then exit. |
 | `--postfix-repeat auto` | Estimate the loop repeat budget per target (default). An integer N checks repeat depths from 0 through N. |
 | `--target-timeout N` | Set the time budget per function in seconds (default 60). The verifier checks it between paths. Set it to 0 to disable the budget. |
 | `--path-limit N` | Cap the number of paths collected per checkpoint (default 256). Zero selects the default. |
