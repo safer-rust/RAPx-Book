@@ -16,7 +16,7 @@ Run RAPx from a Cargo project. The analysis command exposes foundational analyse
 
 | Capability | Command | Purpose |
 |------------|---------|---------|
-| **Analysis** | `cargo rapx analyze <kind>` | Run individual analyses, such as alias analysis, call-graph construction, dataflow analysis, path enumeration, and heap ownership classification; inspect MIR and other program information. |
+| **Analysis** | `cargo rapx analyze <kind>` | Run individual analyses, such as alias analysis, call-graph construction, dataflow analysis, and path enumeration. Inspect MIR and other program information. |
 | **Deslopify** | `cargo rapx deslopify` | Report redundant fields and parameters, unused crate-local functions, and unreachable code blocks. With `--struct`, also report unused private structs and single-field wrapper candidates. |
 | **Check** | `cargo rapx check` | Detect use-after-free and double-free bugs with SafeDrop, and memory leaks with rCanary. |
 | **Audit** | `cargo rapx audit` | Count unsafe APIs and audit their `# Safety` documentation. |

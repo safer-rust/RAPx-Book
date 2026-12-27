@@ -154,7 +154,6 @@ count, pass its setting after `--`.
 | `safetyflow` | Unsafe operation and call propagation graph. |
 | `callgraph` | Call graph. |
 | `dataflow` | Data-flow graph. Use `--debug` for additional analysis output. |
-| `heapowner` | Types that own heap memory. |
 | `paths` | Control-flow paths. Use `--postfix-repeat N` to allow additional SCC postfix repetitions. |
 | `scan` | Crate statistics, including API counts. |
 | `mir`, `dot-mir` | MIR as text or DOT. |
