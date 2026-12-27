@@ -151,14 +151,14 @@ count, pass its setting after `--`.
 |------------|--------|
 | `alias` | Alias relationships. Use `--strategy mop` (default) or `--strategy mfp`. |
 | `adg` | API dependency graph. Use `--dump ./api_graph.dot` for DOT output. |
-| `safetyflow` | Unsafe operation and call propagation graph. |
+| `safetyflow` | Unsafe operations and related constructors and mutators. |
 | `callgraph` | Call graph. |
 | `dataflow` | Data-flow graph. Use `--debug` for additional analysis output. |
 | `paths` | Control-flow paths. Use `--postfix-repeat N` to allow additional SCC postfix repetitions. |
 | `scan` | Crate statistics, including API counts. |
 | `mir`, `dot-mir` | MIR as text or DOT. |
 
-`dataflow --draw` and `safetyflow --draw` render PNGs with Graphviz.
+`dataflow --draw` renders PNGs with Graphviz.
 `adg` can include private APIs, unsafe APIs, or drop implementations with
 `--include-private`, `--include-unsafe`, and `--include-drop`. Its
 `--max-iteration` option caps generic expansion iterations (default 10).

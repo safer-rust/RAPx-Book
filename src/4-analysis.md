@@ -8,7 +8,7 @@ RAPx provides reusable static analyses for understanding Rust programs and build
 | [Alias analysis](./4.2-alias.md) | `alias` | Compute alias relationships among function arguments and return values; select `mop` (default) or `mfp` with `--strategy`. |
 | [Dataflow analysis](./4.3-dataflow.md) | `dataflow` | Track data dependencies and summarize flows from arguments to return values. |
 | [Call graph analysis](./4.4-callgraph.md) | `callgraph` | Build caller–callee relationships. |
-| [Safety-flow analysis](./4.5-safetyflow.md) | `safetyflow` | Analyze unsafety propagation in a crate. |
+| [Safety-flow analysis](./4.5-safetyflow.md) | `safetyflow` | List direct unsafe operations and related methods. |
 | [API dependency analysis](./4.6-api.md) | `adg` | Construct API dependency graphs based on input and output types. |
 
 For example:
