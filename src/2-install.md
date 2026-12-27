@@ -68,8 +68,8 @@ containing the shared library to the loader search path, such as
 
 Run `cargo +nightly rapx` from a Cargo project in a terminal. The launcher
 lets you choose an analysis, a Cargo package or the whole workspace, and a
-build target. When you run it from a
-directory that contains multiple workspaces, you can also choose a workspace.
+build target. If the directory contains multiple workspaces, you can also
+choose a workspace.
 After analysis you can browse findings and open the run log from the dashboard.
 
 To view live progress for a single command, use `--progress dashboard` with
@@ -93,7 +93,7 @@ RAPx. Otherwise, use `cargo +nightly rapx` or select the matching nightly.
 | Command | Purpose |
 |---------|---------|
 | `cargo rapx analyze` | Inspect MIR, paths, aliases, and other program analysis results. |
-| `cargo rapx audit` | Report API and unsafe code statistics and `# Safety` documentation coverage. |
+| `cargo rapx audit` | Count APIs and unsafe operations, and check `# Safety` coverage. |
 | `cargo rapx check` | Detect use-after-free, double-free, and memory leaks. |
 | `cargo rapx deslopify` | Find redundant code, unreachable blocks, and unsafe operations with safe equivalents. |
 | `cargo rapx perf` | Find performance improvement opportunities. |
@@ -111,6 +111,8 @@ within each crate. The default is one job. To set Cargo's compilation job
 count, pass its setting after `--`.
 
 ### `analyze`
+
+Choose a subcommand, for example `cargo rapx analyze safetyflow`.
 
 | Subcommand | Result |
 |------------|--------|
@@ -159,7 +161,8 @@ operation counts or `--safety-doc` (`-s`) for documentation coverage. See
 ### `verify`
 
 The default `scan` mode collects unsafe targets and functions with relevant
-invariants. Use `--mode targeted` to concentrate on annotated functions.
+invariants. Use `--mode targeted` to verify functions marked with
+`#[rapx::verify]`.
 Use `--aggressive` to check unsafe targets that lack entry contracts against
 unconstrained inputs. This can help identify potential requirements when
 auditing safety documentation.
@@ -193,19 +196,30 @@ cargo rapx verify --module my_mod -- -p my_package
 
 ## Environment Variables
 
-| Variable | Default | Effect |
-|----------|---------|--------|
-| `RAPX_LOG` | `info` | Set log verbosity to `off`, `error`, `warn`, `info`, `debug`, or `trace`. Module filters are also supported. |
-| `RAPX_CLEAN` | `true` | Clean before analysis and again after a successful run. Set to `false` to skip this in a regular run. |
-| `RAPX_RECURSIVE` | `none` | Set to `shallow` to visit members of the current workspace, or `deep` to discover workspaces recursively below the current directory and visit their members. |
-| `RAPXFLAGS` | Unset | Arguments for the `rapx` driver. The Cargo wrapper sets this from its own command line. |
+| Variable | Default | Accepted values |
+|:---------|:--------|:----------------|
+| RAPX_LOG | info | off, error, warn, info, debug, trace |
+| RAPX_CLEAN | true | true, false |
+| RAPX_RECURSIVE | none | none, shallow, deep |
 
-With `RAPX_CLEAN=false`, Cargo can reuse an existing build without rerunning
-RAPx. Keep the default cleaning behavior when you want fresh analysis output
-after changing RAPx options.
+`RAPX_LOG` sets the log level. To override it for a module, append
+a comma and a module filter.
 
-Recursive modes clean each workspace before visiting its members, even with
-`RAPX_CLEAN=false`.
+```shell
+RAPX_LOG=warn,verify:debug cargo rapx verify
+```
+
+By default, RAPx cleans release artifacts before analysis and after a
+successful run. With `RAPX_CLEAN=false`, Cargo may reuse a previous build
+and skip analysis even if you changed RAPx options.
+
+Set `RAPX_RECURSIVE=shallow` to analyze each member of the current
+workspace. Use `deep` to discover workspaces under the current directory
+and analyze their members. Both modes clean each workspace before
+visiting its members, even with `RAPX_CLEAN=false`.
+
+Pass RAPx options on the command line. The Cargo wrapper sets `RAPXFLAGS`
+for the compiler driver, replacing any value inherited from the shell.
 
 ## Uninstall
 
