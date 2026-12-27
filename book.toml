@@ -8,3 +8,9 @@ title = "Rust Analysis Platform"
 [output.html]
 mathjax-support = true
 additional-css = ["custom.css"]
+
+[output.html.redirect]
+"4.3-api.html" = "4.7-api.html"
+"4.5-dataflow.html" = "4.3-dataflow.html"
+"4.6-heapownership.html" = "4.5-heapownership.html"
+"4.7-safetyflow.html" = "4.6-safetyflow.html"

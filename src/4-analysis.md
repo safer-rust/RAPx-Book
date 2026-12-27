@@ -6,11 +6,11 @@ RAPx provides reusable static analyses for understanding Rust programs and build
 |------------|------------|---------|
 | [Path analysis](./4.1-path.md) | `paths` | Enumerate bounded control-flow paths with SCC-based loop handling. |
 | [Alias analysis](./4.2-alias.md) | `alias` | Compute alias relationships among function arguments and return values; select `mop` (default) or `mfp` with `--strategy`. |
-| [API dependency analysis](./4.3-api.md) | `adg` | Construct API dependency graphs based on input and output types. |
+| [Dataflow analysis](./4.3-dataflow.md) | `dataflow` | Track data dependencies and summarize flows from arguments to return values. |
 | [Call graph analysis](./4.4-callgraph.md) | `callgraph` | Build caller–callee relationships. |
-| [Dataflow analysis](./4.5-dataflow.md) | `dataflow` | Track data dependencies and summarize flows from arguments to return values. |
-| [Heap ownership analysis](./4.6-heapownership.md) | `heapowner` | Classify types according to their ownership of heap memory. |
-| [Safety-flow analysis](./4.7-safetyflow.md) | `safetyflow` | Analyze unsafety propagation in a crate. |
+| [Heap ownership analysis](./4.5-heapownership.md) | `heapowner` | Classify types according to their ownership of heap memory. |
+| [Safety-flow analysis](./4.6-safetyflow.md) | `safetyflow` | Analyze unsafety propagation in a crate. |
+| [API dependency analysis](./4.7-api.md) | `adg` | Construct API dependency graphs based on input and output types. |
 
 For example:
 
