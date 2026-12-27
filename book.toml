@@ -17,3 +17,5 @@ additional-css = ["custom.css"]
 "4.5-heapownership.html" = "4-analysis.html"
 "4.6-safetyflow.html" = "4.5-safetyflow.html"
 "4.7-api.html" = "4.6-api.html"
+"8.1-safety-doc.html" = "8.2-safety-doc.html"
+"8.2-api-stats.html" = "8.1-api-stats.html"

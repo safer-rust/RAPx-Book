@@ -5,8 +5,8 @@ By default, it runs both reports. Use either flag to run one report.
 
 | Flag | Report |
 |---|---|
-| `--safety-doc`, `-s` | [Safety documentation](./8.1-safety-doc.md) lists unsafe APIs missing a nonempty `# Safety` section. |
-| `--api-stats` | [API and Unsafe Code Statistics](./8.2-api-stats.md) covers declarations, unsafe blocks and direct unsafe operations. |
+| `--api-stats` | [API and Unsafe Code Statistics](./8.1-api-stats.md) covers declarations, unsafe blocks and direct unsafe operations. |
+| `--safety-doc`, `-s` | [Safety documentation](./8.2-safety-doc.md) lists unsafe APIs missing a nonempty `# Safety` section. |
 
 ```shell
 cargo rapx audit
