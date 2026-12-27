@@ -10,4 +10,4 @@ Unsafe code enables low-level operations while circumventing Rust's safety guara
 - [9.4 The Verification Pipeline](./9.4-pipeline.md) — a walkthrough using a linked-list case study: path extraction, backward slicing, symbolic VM execution, and property checking
 - [9.5 Handling Loops](./9.5-handling-loops.md) — how invariants establish safety inside a loop and postconditions describe its exits
 - [9.6 Handling Recursion](./9.6-handling-recursion.md) — how RAPx proves and reuses recursive postconditions
-- [9.7 Trait Methods](./9.7-trait-methods.md) — when RAPx specializes generic code and how to interpret `mono limit`
+- [9.7 Trait Methods](./9.7-trait-methods.md) — how trait postconditions prove calls and when RAPx falls back to monomorphization
