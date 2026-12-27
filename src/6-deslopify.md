@@ -1,84 +1,183 @@
 # Chapter 6. Deslopify
 
-Deslopify identifies redundant code, unreachable blocks, and unsafe operations with safe equivalents in Rust programs. Developers and coding agents can use its findings to review generated code and simplify existing implementations. It reports source locations and reasons; it does not rewrite source files automatically.
+Deslopify finds unused declarations, unreachable branches and unsafe
+operations with safe equivalents. It reports source locations and explains
+each finding. You decide which changes to make. Deslopify leaves the
+source files unchanged.
 
-The implementation is in `rapx/src/deslopify.rs`. It combines compiler queries, access analysis, reference tracking, and the [symbolic VM](./5-vm.md).
+## 6.1 Selecting Checks
 
-## Usage
+Run `cargo rapx deslopify` from a Cargo project. The
+[default run](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify.rs)
+includes the first five checks below. Supplying one or more selection
+flags runs only those checks.
+
+| Flag | What to review |
+|---|---|
+| `-f`, `--field` | Fields that are unused or written but never read |
+| `--fn` | Functions and methods with no live callers or other references |
+| `-p`, `--param` | Unused or write-only parameters |
+| `-b`, `--bogus` | Branches proved unreachable in the selected build |
+| `--unsafe` | Unsafe operations with safe equivalents that require no additional runtime checks |
+| `--struct` | Unused private structs and single-field wrappers worth reviewing |
 
 ```shell
 cargo rapx deslopify
-```
-
-The default run checks fields, functions, parameters, unreachable blocks, and unsafe operations. Combine selection flags to run the checks you need.
-
-| Flag | Check |
-|------|-------|
-| `-f`, `--field` | Fields that are unused or written but never read. |
-| `--fn` | Unused crate-local functions and methods. |
-| `-p`, `--param` | Parameters that are unused or written but never read. |
-| `-b`, `--bogus` | Unreachable code blocks. |
-| `--unsafe` | Unsafe operations with equivalent safe APIs and no extra runtime checks. |
-| `--struct` | Unused private structs and single-field wrapper candidates; excluded from the default run. |
-
-For example, select field and parameter checks, or inspect struct candidates separately:
-
-```shell
 cargo rapx deslopify --field --param
 cargo rapx deslopify --struct
 ```
 
-`--crate` and `--module` narrow reported targets. Arguments after `--` are forwarded to `cargo check`, as described in [Chapter 2](./2-install.md).
+Use `--crate` and `--module` to narrow the reported targets. Pass Cargo
+options after `--`, as described in [Chapter 2](./2-install.md). The
+summary lists every category, including zeros for checks you did not run.
 
-## How the Checks Work
+## 6.2 Fields and Parameters
 
-### Fields and Parameters
+Consider the [field example](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/deslopify/field/src/lib.rs).
 
-The access analysis records reads and writes in MIR. Deslopify combines field accesses across bodies and distinguishes an unused field from one that is written but never read. Parameter checks use the same access information, with additional handling for trait methods and callbacks.
+```rust,ignore
+struct Fields {
+    read: usize,
+    write_only: usize,
+    unused: usize,
+}
 
-The checks account for cases where local evidence alone is insufficient. For example, externally reachable fields may be read by another crate, and marker fields such as `PhantomData` or `PhantomPinned` can carry meaning without runtime reads. Generated code and layout constraints also affect which candidates are reported.
-
-### Functions and Structs
-
-Function checks track references and reachability, including functions used as values. An unused recursive function or a group of mutually recursive functions can still be reported when no live entry point reaches them.
-
-Struct checks inspect HIR references and effective visibility. An unused private struct is reported separately from a single-field wrapper candidate. A wrapper may deliberately express a domain distinction, so a single-field report asks for review rather than asserting that the type should be removed. The implementation excludes several layout-sensitive and marker cases from wrapper suggestions.
-
-### Unreachable Blocks
-
-The unreachable-block check uses control-flow paths and symbolic execution to test branch feasibility. It combines the VM's path constraints with Z3 queries and reports branches proved unreachable in the current build. Unsupported execution, incomplete inlining, and truncated exploration can prevent a report; absence of a warning is not a proof that every block is reachable.
-
-For example, after taking a branch where `value < 10`, an inner test of `value >= 10` cannot succeed:
-
-```rust
-fn classify(value: u32) -> u32 {
-    if value < 10 {
-        if value >= 10 {
-            return 99;
-        }
-        return 1;
-    }
-    2
+fn use_fields(mut value: Fields) -> usize {
+    value.write_only = 1;
+    value.read
 }
 ```
 
-This illustrates the contradictory-branch pattern covered by the Deslopify tests. The test suite is in `rapx/tests/suites/deslopify.rs` and its fixtures under `rapx/tests/deslopify/`.
+Run these commands from the RAPx repository root.
 
-### Unsafe Operations with Safe Equivalents
+```shell
+cd rapx/tests/deslopify/field
+cargo rapx deslopify --field
+```
 
-Run `cargo rapx deslopify --unsafe` to focus on unsafe operations. The check
-matches resolved APIs and uses type and expression information to identify
-supported replacements. For example, it can suggest `f32::to_bits` for
-converting an `f32` to its `u32` bit representation with
-`mem::transmute`, or `slice::from_ref` when
-`slice::from_raw_parts` builds a one-element slice from a shared reference.
+The report for `Fields` distinguishes two reasons for a finding.
 
-Reports show the suggested expression at the original call site. If applying
-a replacement leaves an empty unsafe boundary, remove the enclosing `unsafe`
-block when it has no other unsafe operations.
+```text
+[deslopify] Fields contains redundant fields:
+warning: write_only is written but never read
+warning: unused is not used
+```
 
-## Reading the Results
+Deslopify merges [MIR access information](./4.3-dataflow.md) across
+bodies in the crate. The assignment writes `write_only`, but no code
+reads it. The return expression reads `read`, so it stays out of the
+report. The [field check](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/field.rs)
+also considers visibility, layout and drop behavior. An unread field can
+still keep a lock held or a shared owner alive.
 
-Reports include annotated source snippets where available, with reasons such as `is not used`, `is written but never read`, or `unreachable branch in this build`. A final summary counts redundant fields, unused functions, parameters, unreachable blocks, unused structs, single-field struct candidates, and unsafe-to-safe suggestions.
+The [parameter check](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/param.rs)
+uses the same access information. For a private trait method, it checks
+whether every local implementation ignores the same parameter position.
+For a private function pointer alias, it checks the known callbacks
+together. A single callback that reads the argument can justify keeping
+it in the shared signature.
 
-Findings describe the selected build configuration. Before applying a cleanup, developers and agents should consider other feature configurations, public API commitments, layout requirements, and intentional wrapper types. After editing, rerun the relevant checks and the project's tests.
+## 6.3 Functions and Structs
+
+The [function check](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/function.rs)
+follows references from live entry points, including method calls and
+functions passed as values. In the
+[function example](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/deslopify/function/src/lib.rs),
+`unused_cycle_a` and `unused_cycle_b` call each other. Deslopify reports
+both because no live entry point reaches the cycle. It keeps
+`used_as_value` because reachable code takes a reference to the function.
+
+The optional [struct check](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/structure.rs)
+uses references in signatures and bodies together with effective
+visibility. The [struct example](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/deslopify/structure/src/lib.rs)
+shows why it reports two separate counts.
+
+- `UnusedWithImpl` declares a constructor. The impl declaration alone
+  does not establish that any code uses the struct.
+- `PublicSingle` is a public single-field wrapper. It may express a
+  domain distinction or preserve an API boundary. Review that purpose
+  before removing it.
+
+The wrapper check skips types with layout restrictions such as
+`#[repr(C)]` and `#[repr(transparent)]`, and wrappers around marker
+fields such as `PhantomData`.
+
+## 6.4 Unreachable Branches
+
+The [branch example](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/deslopify/bogus/src/lib.rs)
+contains two similar tests. Run `cargo rapx deslopify --bogus` in
+`rapx/tests/deslopify/bogus`.
+
+```rust,ignore
+fn contradictory_bounds(value: usize) -> usize {
+    if value > 10 {
+        if value < 5 {
+            return 99;
+        }
+    }
+    value
+}
+```
+
+Reaching `return 99` requires both `value > 10` and `value < 5`.
+Deslopify reports `unreachable branch in this build`. In the neighboring
+function `feasible_bounds`, the inner test is `value < 20`. A value of 11
+satisfies both conditions, so the branch remains feasible.
+
+The [implementation](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/bogus.rs)
+can rule out a control-flow edge in two ways.
+
+1. A constant value can determine the only possible successor. This also
+   works inside and after loops when the value stays fixed.
+2. For eligible branches, the [symbolic VM](./5-vm.md) replays the paths
+   leading to the branch. Deslopify must rule out the selected edge on
+   every relevant prefix. Z3 checks the constraints of surviving states.
+
+An edge can be impossible while another edge still reaches the same
+block. Deslopify propagates unreachability to a block only when all its
+incoming edges are impossible or come from unreachable blocks.
+
+The VM check skips branches in loops and blocks reachable from loops.
+A branch that first runs on the second iteration would otherwise look
+unreachable on the first pass. Calls on a prefix or incomplete replay
+can also prevent a proof. If path enumeration is truncated, the constant
+check can still produce findings.
+
+## 6.5 Safe API Replacements
+
+Run the [one-element slice example](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/deslopify/unsafe/from_raw_parts/src/lib.rs)
+from the RAPx repository root.
+
+```shell
+cd rapx/tests/deslopify/unsafe/from_raw_parts
+cargo rapx deslopify --unsafe
+```
+
+```rust,ignore
+pub fn shared(x: &u32) -> &[u32] {
+    unsafe { slice::from_raw_parts(x, 1) }
+}
+```
+
+The [replacement check](https://github.com/safer-rust/RAPx/blob/main/rapx/src/deslopify/unsafe_code.rs)
+recognizes a shared reference and a length of one. It suggests
+`::core::slice::from_ref(x)`. This is the only unsafe operation in the
+block, so the entire body can become a safe expression.
+
+```rust
+pub fn shared(x: &u32) -> &[u32] {
+    ::core::slice::from_ref(x)
+}
+```
+
+The same run suggests `::core::slice::from_mut(x)` for the mutable
+reference. It skips the raw-pointer case because there is no existing
+reference to pass to the safe API. It also skips `effectful_len`, where
+replacing the call would discard a counter increment.
+
+Run `cargo test` in this example to check that both forms share the
+original storage and that writes through the mutable slice update the
+original value. The [Deslopify regression suite](https://github.com/safer-rust/RAPx/blob/main/rapx/tests/suites/deslopify.rs)
+also checks which suggestions appear. When applying findings to your
+own project, rerun the relevant checks and tests under the feature
+configurations you support.

@@ -148,8 +148,8 @@ With no detection flags, `check` runs SafeDrop and rCanary. Use `-f` or
 
 Run `cargo rapx perf` to check for redundant bounds checks, repeated
 UTF-8 validation and other optimization opportunities. See
-[Performance Analysis](./7.3-opt.md) for the distinction between
-proved findings and heuristic suggestions.
+[Performance Bugs](./7.3-opt.md) for what each check proves and
+what still requires benchmarking.
 
 ### `audit`
 

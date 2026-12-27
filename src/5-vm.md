@@ -289,7 +289,7 @@ Neither observation establishes that the client explored every path.
 |---|---|
 | [SafeDrop](./7.1-dangling.md) | Records use and drop events with allocation identities and source locations. |
 | [rCanary](./7.2-memleak.md) | Follows ownership transfers and checks whether storage is freed or escapes. |
-| [Performance analysis](./7.3-opt.md) | Queries bounds, index values and UTF-8 facts at candidate operations. |
+| [Performance Bugs](./7.3-opt.md) | Queries bounds, index values and UTF-8 facts at candidate operations. |
 | [Verifier](./9.4-pipeline.md) | Checks properties at checkpoints and combines results across paths. |
 
 To reproduce the example, run these commands from the RAPx repository root.
