@@ -93,7 +93,7 @@ RAPx. Otherwise, use `cargo +nightly rapx` or select the matching nightly.
 | Command | Purpose |
 |---------|---------|
 | `cargo rapx analyze` | Inspect MIR, paths, aliases, and other program analysis results. |
-| `cargo rapx audit` | Report API statistics and `# Safety` documentation coverage. |
+| `cargo rapx audit` | Report API and unsafe code statistics and `# Safety` documentation coverage. |
 | `cargo rapx check` | Detect use-after-free, double-free, and memory leaks. |
 | `cargo rapx deslopify` | Find redundant code, unreachable blocks, and unsafe operations with safe equivalents. |
 | `cargo rapx perf` | Find performance improvement opportunities. |

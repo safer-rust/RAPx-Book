@@ -18,7 +18,7 @@
   - [Performance Bugs](./7.3-opt.md)
 - [Audit](./8-audit.md)
   - [Safety Documentation](./8.1-safety-doc.md)
-  - [API Statistics](./8.2-api-stats.md)
+  - [API and Unsafe Code Statistics](./8.2-api-stats.md)
 - [Verification](./9-verification.md)
   - [Design Principles and Verification Modes](./9.1-overview.md)
   - [Verification Target Collection](./9.2-collection.md)
