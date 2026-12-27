@@ -4,41 +4,50 @@ RAPx integrates with the Rust compiler through `rustc_driver` and compiler callb
 
 ## Custom Cargo Commands
 
-Cargo discovers external subcommands through executables named `cargo-<name>` on `PATH`. RAPx installs two binaries: `cargo-rapx` coordinates project compilation, while `rapx` runs the compiler with RAPx's callbacks.
+Cargo finds external subcommands by looking for `cargo-<name>` on `PATH`.
+RAPx installs two executables. [`cargo-rapx`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/bin/cargo-rapx/main.rs)
+coordinates compilation and [`rapx`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/bin/rapx.rs)
+runs the compiler with RAPx's callbacks.
 
 ![Workflow of how cargo dispatches the analysis command to rapx.](figure/cargoflow.png)
 
-For example:
+The diagram shows the compiler work in the `rustc` column. For an analyzed
+target, that work runs inside the `rapx` process through `rustc_driver`.
+The `cargo check` step uses Cargo's release profile.
+
+Consider a check of one workspace package.
 
 ```shell
-cargo rapx check
+cargo rapx check -- -p my_package
 ```
 
-The command passes through the following stages:
+1. Cargo launches `cargo-rapx rapx check -- -p my_package`. The wrapper
+   keeps `check` as the RAPx command and forwards `-p my_package` to Cargo.
+2. The wrapper [runs Cargo](https://github.com/safer-rust/RAPx/blob/main/rapx/src/bin/cargo-rapx/cargo_check.rs)
+   with `cargo check -p my_package --release`. It sets `RUSTC_WRAPPER` to
+   its own executable and passes `check` to the driver through `RAPXFLAGS`.
+3. Cargo invokes `cargo-rapx path/to/rustc ...` for each compilation.
+   The wrapper selects `rapx` for primary packages and ordinary `rustc`
+   for dependencies and build scripts.
+4. The driver reads `RAPXFLAGS`, creates a `RapCallback` and passes Cargo's
+   compiler arguments and RAPx's additional flags to `rustc_driver`.
+5. After the compiler analysis phase, RAPx dispatches `check`. With no
+   detector flags, it runs both SafeDrop and rCanary.
 
-1. Cargo launches `cargo-rapx rapx ...`. The wrapper separates RAPx options from the Cargo options after `--`.
-2. `cargo-rapx` invokes `cargo check`, sets `RUSTC_WRAPPER` to its own executable, and passes the analysis options through `RAPXFLAGS`.
-3. For each compiler invocation, Cargo runs `cargo-rapx path/to/rustc ...`. The wrapper launches `rapx` for primary packages, excluding build scripts. Dependencies and build scripts are handled by ordinary rustc.
-4. `rapx` reads `RAPXFLAGS`, constructs a `RapCallback`, and starts the compiler with the compiler arguments supplied by Cargo.
-5. The compiler invokes RAPx's callbacks, which dispatch the requested analysis or application.
-
-Running `cargo rapx` in a terminal opens the launcher. Once you select an analysis and a target, it uses the same wrapper and compiler callbacks. See the [dashboard usage](./2-install.md#interactive-dashboard) for how to start a run.
-
-Cargo supplies the dependency paths, crate configuration, and other compilation arguments. The `rapx` process embeds the compiler driver; it does not run an analysis and then launch a separate rustc process for the same target.
-
-The implementation is in `rapx/src/bin/cargo-rapx/` and `rapx/src/bin/rapx.rs`.
+Running `cargo rapx` in a terminal opens the [interactive launcher](./2-install.md#interactive-dashboard).
+After you select an analysis and a target, it uses the same wrapper and callbacks.
 
 ## Compiler Callbacks
 
-`RapCallback` in `rapx/src/lib.rs` implements `rustc_driver::Callbacks` with three hooks:
+[`RapCallback`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/lib.rs) implements three hooks from `rustc_driver::Callbacks`.
 
 | Hook | Role in RAPx |
 |------|--------------|
 | `config` | Overrides the crate-source query to allow metadata-only analysis when an rlib is unavailable. |
-| `after_crate_root_parsing` | Adds helper functions through the preprocessing module. |
-| `after_analysis` | Enters the `rustc_public` context, initializes type identifiers, and dispatches the requested command. |
+| `after_crate_root_parsing` | Adds helper functions for raw pointer dereferences and mutable static accesses. |
+| `after_analysis` | Enters the `rustc_public` context, initializes type identifiers, runs the command and publishes summary counts for the launcher. |
 
-The central analysis hook has the following structure, with logging omitted:
+The following excerpt omits tracing calls.
 
 ```rust,ignore
 fn after_analysis<'tcx>(
@@ -49,6 +58,7 @@ fn after_analysis<'tcx>(
     rustc_public::rustc_internal::run(tcx, || {
         def_ids::type_ids::init(tcx);
         start_analyzer(tcx, self);
+        util::dashboard::summary::publish();
     })
     .expect("Failed to run rustc_public.");
 
@@ -56,23 +66,35 @@ fn after_analysis<'tcx>(
 }
 ```
 
-`start_analyzer` dispatches according to the parsed command. This is where individual analyses and the Deslopify, Audit, Check, Perf, and Verify applications are connected to the compiler.
+When the launcher requests a report, [`summary::publish`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/util/dashboard/summary.rs)
+writes the counts collected by this compiler process. Otherwise it returns
+immediately.
 
-The driver in `rapx/src/bin/rapx.rs` initializes compiler diagnostics and logging, then starts compilation through:
+### Compiler Arguments and Parallelism
 
-```rust,ignore
-rustc_driver::compiler_entrypoint(&args, callback);
-```
+The driver appends `RAPX_DEFAULT_ARGS` to the compiler arguments before
+calling `rustc_driver::compiler_entrypoint(&args, callback)`.
 
-Before that call, the driver appends `RAPX_DEFAULT_ARGS`, including `-Zalways-encode-mir`, `-Zmir-opt-level=0`, and flags that restrict MIR inlining. These settings preserve useful structure for analysis and make MIR available across crate boundaries; they do not imply that every MIR transformation is disabled.
+Cargo's release profile and rustc's MIR optimization level control different
+parts of the build. RAPx uses `-Zmir-opt-level=0` and limits MIR inlining
+to retain useful structure for analysis. Some MIR transformations still run.
+The wrapper also passes `-Zalways-encode-mir` to dependency builds so that
+RAPx can query MIR across crate boundaries.
+
+For `check` and `verify`, `--jobs N` controls parallel analysis within a crate.
+When N exceeds one, the driver adds `-Zthreads=N` and
+[`map_targets`](https://github.com/safer-rust/RAPx/blob/main/rapx/src/analysis.rs)
+distributes function targets across rustc workers. This keeps compiler queries
+in rustc's thread-local context. Cargo's own `--jobs` option after `--`
+controls how many compilation jobs Cargo can run concurrently.
 
 ## Compiler Representations
 
 RAPx uses both HIR and MIR, together with the compiler's type and definition queries.
 
-**HIR (High-Level Intermediate Representation)** retains source-level structure after expansion and desugaring. RAPx uses it to inspect items and bodies, including unsafe declarations and blocks. Attributes and type information are obtained through compiler queries and RAPx's compatibility helpers. HIR itself should not be confused with the results of type checking.
+HIR (High-Level Intermediate Representation) retains source-level structure after expansion and desugaring. RAPx uses it to inspect items and bodies, including unsafe declarations and blocks. Attributes and type information are obtained through compiler queries and RAPx's compatibility helpers. HIR itself should not be confused with the results of type checking.
 
-**MIR (Mid-Level Intermediate Representation)** represents function bodies as control-flow graphs. RAPx uses MIR for path enumeration, dataflow analysis, memory modeling, and symbolic execution. Its locals can be assigned more than once, so MIR is not inherently in SSA form. Loops can be analyzed through strongly connected components of the control-flow graph.
+MIR (Mid-Level Intermediate Representation) represents function bodies as control-flow graphs. RAPx uses MIR for path enumeration, dataflow analysis, memory modeling, and symbolic execution. Its locals can be assigned more than once, so MIR is not inherently in SSA form. Loops can be analyzed through strongly connected components of the control-flow graph.
 
 To inspect a project's representations:
 
@@ -80,7 +102,6 @@ To inspect a project's representations:
 cargo +nightly rustc -- -Zunpretty=hir-tree
 cargo +nightly rustc -- -Zunpretty=mir
 cargo rapx analyze mir
-cargo rapx analyze dot-mir
 ```
 
 Use the toolchain selected for your RAPx installation in place of `nightly` when working with a pinned version.
@@ -120,7 +141,21 @@ For example, `(*_3).field` is a place formed by dereferencing a local and select
 
 ## Reusable Analyses
 
-Many analyzers implement the shared trait in `rapx/src/analysis.rs`:
+`start_analyzer` selects the requested command. Each command uses the
+analyses it needs. For example, `audit --safety-doc` reads declarations
+and documentation from HIR. Adding `--api-stats` lets the same run reuse
+those declarations and inspect MIR for direct unsafe operations.
+
+| Component | How RAPx uses it |
+|---|---|
+| [Safety Flow](./4.5-safetyflow.md) | Audit counts unsafe operations. Verify uses the same analysis to identify targets and checkpoints. |
+| [Data Flow](./4.3-dataflow.md) | Deslopify inspects accesses to fields and parameters. Verify follows dependencies to select MIR relevant to a checkpoint. |
+| [Path Analysis](./4.1-path.md) | Check and Verify select control-flow paths for symbolic execution. |
+| [Symbolic VM](./5-vm.md) | SafeDrop and rCanary inspect memory events during replay. Verify checks contract obligations against symbolic state. |
+| [Alias Analysis](./4.2-alias.md) | The meet-over-paths strategy uses a [points-to graph](https://github.com/safer-rust/RAPx/blob/main/rapx/src/analysis/points_to.rs) to track possible pointees and value flow along each path. |
+| [Call Graph](./4.4-callgraph.md) | `analyze callgraph` indexes MIR call sites so clients can look up callers and callees. |
+
+Several analyzers share the [`Analysis` trait](https://github.com/safer-rust/RAPx/blob/main/rapx/src/analysis.rs).
 
 ```rust
 pub trait Analysis {
@@ -128,7 +163,11 @@ pub trait Analysis {
 }
 ```
 
-Specialized traits such as `AliasAnalysis` and `DataflowAnalysis` extend it with access to analysis results. Other passes use dedicated entry points, so implementing `Analysis` is not a universal requirement. Tool developers can reuse these analyses and the symbolic VM when building new applications, as described in the following chapters.
+`AliasAnalysis`, `DataflowAnalysis` and `CallGraphAnalysis` extend this trait
+with queries for their results. Applications can also call individual
+analysis functions directly. For example, [Verify's slicer](https://github.com/safer-rust/RAPx/blob/main/rapx/src/verify/slicer.rs)
+builds a data-flow graph for a MIR body without running the
+`analyze dataflow` command.
 
 ## Nightly Compatibility
 

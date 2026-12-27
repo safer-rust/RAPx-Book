@@ -12,14 +12,15 @@ Writing program analysis tools is challenging. RAPx therefore also aims to provi
 
 ## Main Capabilities
 
-Run RAPx from a Cargo project. The analysis command exposes foundational analyses, followed below by the four main commands for developing and reviewing Rust code:
+Run RAPx from a Cargo project. The analysis command exposes foundational analyses, followed below by the five main commands for developing and reviewing Rust code:
 
 | Capability | Command | Purpose |
 |------------|---------|---------|
 | **Analysis** | `cargo rapx analyze <kind>` | Run individual analyses, such as alias analysis, call-graph construction, dataflow analysis, and path enumeration. Inspect MIR and other program information. |
 | **Deslopify** | `cargo rapx deslopify` | Report redundant fields and parameters, unused crate-local functions, and unreachable code blocks. With `--struct`, also report unused private structs and single-field wrapper candidates. |
 | **Check** | `cargo rapx check` | Detect use-after-free and double-free bugs with SafeDrop, and memory leaks with rCanary. |
-| **Audit** | `cargo rapx audit` | Count unsafe APIs and audit their `# Safety` documentation. |
+| **Perf** | `cargo rapx perf` | Find redundant bounds checks, repeated UTF-8 validation, and other optimization opportunities. |
+| **Audit** | `cargo rapx audit` | Count APIs and unsafe operations and check `# Safety` documentation coverage. |
 | **Verify** | `cargo rapx verify` | Verify safety obligations using contracts, path-sensitive symbolic execution, and SMT solving. User-defined unsafe APIs may require additional contract annotations. |
 
 Use `cargo rapx <command> --help` to inspect command options. The `deslopify`, `check`, `audit`, and `verify` commands support `--crate` and `--module` filters. Arguments after `--` are forwarded to `cargo check`.
@@ -29,7 +30,7 @@ Use `cargo rapx <command> --help` to inspect command options. The `deslopify`, `
 RAPx is organized into two layers:
 
 * **Underlying layer — Static Analysis and Symbolic VM.** This layer provides reusable program analyses and symbolic execution capabilities for tool developers to build new analysis and verification tools for Rust.
-* **Application layer — Deslopify, Audit, Check, and Verify.** Built on the underlying layer, these applications provide developers and coding agents with feedback to identify redundant code, audit unsafe APIs, detect bugs, and verify safety obligations.
+* **Application layer — Deslopify, Check, Perf, Audit, and Verify.** Built on the underlying layer, these applications provide developers and coding agents with feedback to identify redundant code, audit unsafe APIs, detect bugs, and verify safety obligations.
 
 ## Vision
 

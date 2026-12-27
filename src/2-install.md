@@ -122,7 +122,7 @@ Choose a subcommand, for example `cargo rapx analyze safetyflow`.
 | `callgraph` | Call graph. |
 | `dataflow` | Data-flow graph. Use `--debug` for additional analysis output. |
 | `paths` | Control-flow paths. Use `--postfix-repeat N` to allow additional SCC postfix repetitions. |
-| `mir`, `dot-mir` | MIR as text or DOT. |
+| `mir` | Print MIR as text. |
 
 `dataflow --draw` renders PNGs with Graphviz.
 `adg` can include private APIs, unsafe APIs, or drop implementations with
