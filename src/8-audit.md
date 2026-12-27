@@ -1,9 +1,12 @@
 # Chapter 8. Audit
 
 Use `cargo rapx audit` to review unsafe APIs in a Cargo project.
-The current audit checks [safety documentation](./8.1-safety-doc.md).
-It lists interfaces where callers or trait implementers may need
-more guidance about their obligations.
+By default, it runs both reports. Use either flag to run one report.
+
+| Flag | Report |
+|---|---|
+| `--safety-doc`, `-s` | [Safety documentation](./8.1-safety-doc.md) lists unsafe APIs missing a nonempty `# Safety` section. |
+| `--api-stats` | [API statistics](./8.2-api-stats.md) counts declarations, unsafe blocks and direct unsafe operations. |
 
 ```shell
 cargo rapx audit

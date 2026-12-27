@@ -93,7 +93,7 @@ RAPx. Otherwise, use `cargo +nightly rapx` or select the matching nightly.
 | Command | Purpose |
 |---------|---------|
 | `cargo rapx analyze` | Inspect MIR, paths, aliases, and other program analysis results. |
-| `cargo rapx audit` | Count unsafe APIs and check their `# Safety` documentation. |
+| `cargo rapx audit` | Report API statistics and `# Safety` documentation coverage. |
 | `cargo rapx check` | Detect use-after-free, double-free, and memory leaks. |
 | `cargo rapx deslopify` | Find redundant code, unreachable blocks, and unsafe operations with safe equivalents. |
 | `cargo rapx perf` | Find performance improvement opportunities. |
@@ -120,7 +120,6 @@ count, pass its setting after `--`.
 | `callgraph` | Call graph. |
 | `dataflow` | Data-flow graph. Use `--debug` for additional analysis output. |
 | `paths` | Control-flow paths. Use `--postfix-repeat N` to allow additional SCC postfix repetitions. |
-| `scan` | Crate statistics, including API counts. |
 | `mir`, `dot-mir` | MIR as text or DOT. |
 
 `dataflow --draw` renders PNGs with Graphviz.
@@ -153,8 +152,8 @@ what still requires benchmarking.
 
 ### `audit`
 
-Audit counts unsafe APIs and checks their `# Safety` documentation.
-`-s` or `--safety-doc` explicitly selects the default audit. See
+Audit runs both reports by default. Select `--api-stats` for API and unsafe
+operation counts or `--safety-doc` (`-s`) for documentation coverage. See
 [Chapter 8](./8-audit.md).
 
 ### `verify`
